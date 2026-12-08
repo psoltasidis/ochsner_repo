@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ochsner Air Hawk 208 C11A · Energie- &amp; Wärmepumpen-Dashboard</title>
+  <style>
+    :root {
+      --bg-0: #050a14;
+      --bg-1: #0b1324;
+      --glass: rgba(15, 23, 42, 0.56);
+      --glass-strong: rgba(17, 27, 48, 0.78);
+      --glass-soft: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.13);
+      --border-strong: rgba(125, 211, 252, 0.34);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 15% 10%, #102542 0%, var(--bg-0) 48%),
+                  radial-gradient(circle at 85% 20%, #0d2b2b 0%, transparent 45%),
+                  radial-gradient(circle at 50% 90%, #1e183b 0%, var(--bg-1) 55%);
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(85px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+    .orb-1 { width: 340px; height: 340px; top: -70px; left: -60px; background: #0284c7; }
+    .orb-2 { width: 320px; height: 320px; top: 28%; right: -80px; background: #059669; }
+    .orb-3 { width: 360px; height: 360px; bottom: -100px; left: 25%; background: #6d28d9; }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 16px 56px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 36px rgba(0, 0, 0, 0.35);
+      border-radius: var(--radius);
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--glass-soft);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    button:hover, .pill-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    button.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+
+    button.primary {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.err { background: var(--rose); }
+
+    .grid-live {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      padding: 16px 18px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 750;
+      margin: 4px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .chart-box {
+      position: relative;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(2, 6, 23, 0.48);
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .zoom-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+      z-index: 2;
+    }
+
+    svg.viz {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .desc-box {
+      margin: 0 0 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--cyan);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .pv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pv-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 0.76rem;
+    }
+
+    .pv-cell input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(2, 6, 23, 0.7);
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: #cbd5e1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { max-height: 300px; overflow: auto; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(1040px, 96vw);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(2, 6, 23, 0.75);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: 56px repeat(24, minmax(14px, 1fr));
+      gap: 2px;
+      font-size: 0.68rem;
+      overflow-x: auto;
+    }
+    .hm-cell {
+      height: 18px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="app">
+    <header class="topbar glass">
+      <div class="brand">
+        <h1>Ochsner Air Hawk 208 C11A · Energie- &amp; Wärmepumpen-Dashboard</h1>
+        <p>Climatix OTS (192.168.178.85) · Saisonale PV-Autarkie · Subsystem-Gewichtung</p>
+      </div>
+      <div class="toolbar">
+        <span class="status-badge" id="bridgeBadge">
+          <span class="dot" id="bridgeDot"></span>
+          <span id="bridgeStatusText">Bridge: Prüfe...</span>
+        </span>
+        <button type="button" id="btnPollNow">Live abrufen</button>
+        <button type="button" id="btnTariffMode" class="active">Netto (PV-gewichtet)</button>
+        <button type="button" id="btnOpenEditor" class="primary">Werte bearbeiten</button>
+        <button type="button" id="btnExportCsv" class="primary">CSV Export</button>
+        <button type="button" id="btnResetDefaults">Reset</button>
+      </div>
+    </header>
+
+    <!-- Live KPIs -->
+    <section class="grid-live">
+      <div class="card glass">
+        <div class="kpi-label"><span>Heizleistung</span><span>CiO6JyiJAAE=</span></div>
+        <div class="kpi-val" id="kpiHeatKw">1,70 kW</div>
+        <div class="kpi-meta" id="kpiHeatMeta">Verdichter: 0,38 kW · Live-COP: 4,54</div>
+      </div>
+      <div class="card glass">
+        <div class="kpi-label"><span>Volumenstrom &amp; VL</span><span>AyIZciiJAAE=</span></div>
+        <div class="kpi-val" id="kpiFlow">1,01 m³/h</div>
+        <div class="kpi-meta" id="kpiFlowMeta">VL Ist 25,44 °C / Soll 25,51 °C · Anf. 60,3 %</div>
+      </div>
+      <div class="card glass">
+        <div class="kpi-label"><span>Verdichter-Takte</span><span>AyMePiiJAAE=</span></div>
+        <div class="kpi-val" id="kpiStartsToday">10 heute</div>
+        <div class="kpi-meta" id="kpiStartsMeta">13.175 gesamt · 3.781 Std. (Act)</div>
+      </div>
+      <div class="card glass">
+        <div class="kpi-label"><span>Stromkosten (Auswahl)</span><span id="kpiTariffTag">0,35 €/kWh</span></div>
+        <div class="kpi-val" id="kpiCostVal">0,00 €</div>
+        <div class="kpi-meta" id="kpiCostMeta">PV-Autarkie &amp; Subsystem-Faktoren aktiv</div>
+      </div>
+    </section>
+
+    <!-- Filter & Main Overview -->
+    <section class="card glass" style="margin-bottom: 16px;">
+      <div class="filter-bar">
+        <span class="filter-label">Zeitraum:</span>
+        <button type="button" class="year-btn active" data-year="all">Alle Jahre</button>
+        <button type="button" class="year-btn" data-year="2026">2026 YTD (Act)</button>
+        <button type="button" class="year-btn" data-year="2025">2025 (1)</button>
+        <button type="button" class="year-btn" data-year="2024">2024 (2)</button>
+        <button type="button" class="year-btn" data-year="2023">2023 (3)</button>
+      </div>
+      <div class="filter-bar">
+        <span class="filter-label">Bereich:</span>
+        <button type="button" class="sub-btn active" data-sub="all">Alle</button>
+        <button type="button" class="sub-btn" data-sub="heating">Heizen</button>
+        <button type="button" class="sub-btn" data-sub="dhw">Warmwasser</button>
+        <button type="button" class="sub-btn" data-sub="cooling">Kühlung</button>
+        <button type="button" class="sub-btn" data-sub="defrost">Abtauung</button>
+        <button type="button" class="sub-btn" data-sub="zh">Heizstab (ZH)</button>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 12px;">
+        <div class="card glass">
+          <div class="kpi-label"><span>Stromverbrauch</span><span id="sumElecSub">Filter</span></div>
+          <div class="kpi-val" id="sumElecKwh">0 kWh</div>
+          <div class="kpi-meta" id="sumElecCost">Kosten: 0,00 €</div>
+        </div>
+        <div class="card glass">
+          <div class="kpi-label"><span>Wärme / Kälte</span><span id="sumThermSub">Thermisch</span></div>
+          <div class="kpi-val" id="sumThermKwh">0 kWh</div>
+          <div class="kpi-meta" id="sumJazMeta">JAZ (Alle): 3,46</div>
+        </div>
+        <div class="card glass">
+          <div class="kpi-label"><span>Kühlung 2026 (Act)</span><span>Mai–Sep ~93,8 % PV</span></div>
+          <div class="kpi-val" id="coolingHighlight">5,03 € Netto</div>
+          <div class="kpi-meta" id="coolingHighlightMeta">232 kWh · 81,20 € Brutto bei 0,35 €/kWh</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 0;">
+        <div>
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Jahresübersicht Strom &amp; Wärme/Kälte</h3>
+              <p class="card-sub">Klick auf Grafik für Vollbildansicht</p>
+            </div>
+          </div>
+          <div class="chart-box" data-zoom="yearlyChart">
+            <span class="zoom-tag">🔍 Vollbild</span>
+            <svg id="yearlyChart" class="viz" viewBox="0 0 560 235"></svg>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Strom (kWh)</span>
+            <span class="legend-item"><span class="swatch" style="background:#34d399"></span>Wärme/Kälte (kWh)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Subsystem-Anteile (Strom)</h3>
+              <p class="card-sub">Klick auf Grafik für Vollbildansicht</p>
+            </div>
+          </div>
+          <div class="chart-box" data-zoom="donutChart">
+            <span class="zoom-tag">🔍 Vollbild</span>
+            <svg id="donutChart" class="viz" viewBox="0 0 560 235"></svg>
+          </div>
+          <div class="legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seasonal PV Autarky & Monthly View -->
+    <section class="card glass" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Monatsvergleich &amp; Saisonale PV-Autarkie</h2>
+          <p class="card-sub">Zeitfenster WW &amp; Zirkulation: 05:00–24:00 Uhr · Subsystem-Gewichtung: Kühlen ~93,8 %, WW ~64,0 %, Heizen ~39,2 %</p>
+        </div>
+        <div class="toolbar">
+          <label class="filter-label" for="tariffInput">Strompreis (€/kWh):</label>
+          <input id="tariffInput" type="number" step="0.01" value="0.35" style="width:82px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:rgba(2,6,23,0.7);color:var(--text);" />
+        </div>
+      </div>
+
+      <div class="chart-box" data-zoom="monthlyChart">
+        <span class="zoom-tag">🔍 Vollbild</span>
+        <svg id="monthlyChart" class="viz" viewBox="0 0 1160 265"></svg>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Brutto-Stromkosten (€)</span>
+        <span class="legend-item"><span class="swatch" style="background:#34d399"></span>Netto-Kosten nach PV-Autarkie (€)</span>
+      </div>
+
+      <div class="pv-grid" id="monthlyPvInputs"></div>
+    </section>
+
+    <!-- Day View (00:00 - 23:00) -->
+    <section class="card glass" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Tagesübersicht (Stundenverlauf 00:00 – 23:00 Uhr)</h2>
+          <p class="card-sub">Nachtabsenkung 00–05 Uhr · WW/Zirkulation 05–24 Uhr · PV-Kernfenster 11–16 Uhr</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="day-type-btn active" data-day="winter">Wintertag (28,9 % PV)</button>
+          <button type="button" class="day-type-btn" data-day="mid">Übergang (81,3 % PV)</button>
+          <button type="button" class="day-type-btn" data-day="summer">Sommertag Kühlung (98,8 % PV)</button>
+          <button type="button" class="day-metric-btn active" data-dmetric="elec">Strom (kWh)</button>
+          <button type="button" class="day-metric-btn" data-dmetric="therm">Wärme/Kälte (kWh)</button>
+          <button type="button" class="day-metric-btn" data-dmetric="cost">Kosten (€)</button>
+        </div>
+      </div>
+
+      <div class="grid-live" style="margin-bottom: 12px;">
+        <div class="card glass">
+          <div class="kpi-label"><span>Tages-Strom</span><span>00–23h</span></div>
+          <div class="kpi-val" id="dayTotalElec">0,0 kWh</div>
+          <div class="kpi-meta" id="dayPeakHour">Spitzenstunde: -</div>
+        </div>
+        <div class="card glass">
+          <div class="kpi-label"><span>Tages-Wärme/Kälte</span><span>Durchschn. COP</span></div>
+          <div class="kpi-val" id="dayTotalTherm">0,0 kWh</div>
+          <div class="kpi-meta" id="dayAvgCop">Tages-COP: -</div>
+        </div>
+        <div class="card glass">
+          <div class="kpi-label"><span>Tageskosten (Netto)</span><span>PV-gewichtet</span></div>
+          <div class="kpi-val" id="dayNetCost">0,00 €</div>
+          <div class="kpi-meta" id="dayGrossCost">Brutto: 0,00 €</div>
+        </div>
+        <div class="card glass">
+          <div class="kpi-label"><span>PV-Direktdeckung</span><span>Tagesmittel</span></div>
+          <div class="kpi-val" id="dayPvShare">0 %</div>
+          <div class="kpi-meta">Kernfenster 11:00–16:00 Uhr</div>
+        </div>
+      </div>
+
+      <div class="chart-box" data-zoom="dayChart">
+        <span class="zoom-tag">🔍 Vollbild</span>
+        <svg id="dayChart" class="viz" viewBox="0 0 1160 265"></svg>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Hauptwert</span>
+        <span class="legend-item"><span class="swatch" style="background:#fb7185"></span>Stunden-COP</span>
+      </div>
+    </section>
+
+    <!-- 8 Analysis Modules -->
+    <section class="grid-2">
+      <!-- 1 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">1. COP- &amp; JAZ-Kennlinie</h3>
+            <p class="card-sub">Effizienz über Subsysteme &amp; Jahre</p>
+          </div>
+        </div>
+        <p class="desc-box">Zeigt die Arbeitszahl (JAZ/COP) der Wärmepumpe. Zielwert: Heizen möglichst über 3,6–4,0, Kühlung über 6,0; niedrige Vorlauftemperaturen verbessern den Wert direkt.</p>
+        <div class="chart-box" data-zoom="ana1Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana1Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">2. Abtau-Monitor (Defrost)</h3>
+            <p class="card-sub">Abtauenergie &amp; Verdampfervereisung</p>
+          </div>
+        </div>
+        <p class="desc-box">Erfasst den Strom- und Wärmeaufwand für das Abtauen des Außenverdampfers. Nach Anpassung der Abtauendtemperatur sollten Abtauzyklen vollständig und ohne unnötigen Zusatzverbrauch ablaufen.</p>
+        <div class="chart-box" data-zoom="ana2Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana2Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">3. Taktungs- &amp; Start-Analyse</h3>
+            <p class="card-sub">Verdichterstarts &amp; Laufzeit je Start</p>
+          </div>
+        </div>
+        <p class="desc-box">Bewertet das Start-/Stopp-Verhalten des Verdichters. Längere, ruhige Laufzeiten pro Takt schonen Mechanik und Verdichter und vermeiden ineffizientes Takten in der Übergangszeit.</p>
+        <div class="chart-box" data-zoom="ana3Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana3Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">4. Zusatzheizung (ZH / Heizstab)</h3>
+            <p class="card-sub">Anteil elektrischer Nachheizung</p>
+          </div>
+        </div>
+        <p class="desc-box">Überwacht Betriebsstunden und Energie des internen Heizstabs für Heizen und Warmwasser. Ziel ist ein möglichst geringer Anteil, da der Heizstab mit Faktor 1,0 statt mit Wärmepumpen-COP arbeitet.</p>
+        <div class="chart-box" data-zoom="ana4Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana4Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <!-- 5 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">5. Kühlbetrieb &amp; PV-Synergie</h3>
+            <p class="card-sub">Sommerliche Kühlung mit hoher PV-Quote</p>
+          </div>
+        </div>
+        <p class="desc-box">Stellt den Kühlstromverbrauch (232 kWh in 2026 Act) und die hohe sommerliche PV-Deckung (~93,8 % / 5,03 € Netto) gegenüber. Kühlung läuft idealerweise tagsüber bei Solarüberschuss.</p>
+        <div class="chart-box" data-zoom="ana5Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana5Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <!-- 6 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">6. Warmwasser-Effizienz (DHW)</h3>
+            <p class="card-sub">WW-Strom, Wärme &amp; Zeitfenster 05–24 Uhr</p>
+          </div>
+        </div>
+        <p class="desc-box">Zeigt Warmwasser-Strom, thermische Energie und WW-JAZ. Eine Verlagerung der WW-Bereitung in die Mittagsstunden (11–16 Uhr) erhöht die PV-Autarkie deutlich.</p>
+        <div class="chart-box" data-zoom="ana6Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana6Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+
+      <!-- 7 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">7. 7×24 Tageszeit-Heatmap</h3>
+            <p class="card-sub">Lastintensität nach Wochentag &amp; Stunde</p>
+          </div>
+        </div>
+        <p class="desc-box">Visualisiert typische Lastspitzen über Wochentage (Mo–So) und Tagesstunden (00–23 Uhr). Hilft, Sperrzeiten, WW-Fenster und PV-Nutzung gezielt abzustimmen.</p>
+        <div class="chart-box" data-zoom="heatmapBox">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <div id="heatmapBox" class="heatmap-grid" style="padding-top: 18px;"></div>
+        </div>
+      </div>
+
+      <!-- 8 -->
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">8. Brutto vs. Netto Kostenhebel</h3>
+            <p class="card-sub">Einsparung durch PV-Autarkie je Bereich</p>
+          </div>
+        </div>
+        <p class="desc-box">Vergleicht Brutto-Stromkosten mit den PV-gewichteten Nettokosten. Zeigt auf einen Blick, wo PV-Eigenverbrauch und Tarifoptimierung den größten finanziellen Hebel erzielen.</p>
+        <div class="chart-box" data-zoom="ana8Chart">
+          <span class="zoom-tag">🔍 Vollbild</span>
+          <svg id="ana8Chart" class="viz" viewBox="0 0 520 190"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Health Protocol & OID Archive -->
+    <section class="grid-2" style="margin-bottom: 0;">
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Health-Check Protokoll &amp; Bridge-Status</h3>
+            <p class="card-sub">Lokaler Endpunkt: /api/live · Fallback auf lokale Werte</p>
+          </div>
+        </div>
+        <div class="log-box" id="healthLog"></div>
+      </div>
+
+      <div class="card glass">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Climatix Datenpunkte (Auszug Pydroid-Scan)</h3>
+            <p class="card-sub">Aktuelle Werte &amp; OIDs der Ochsner Air Hawk 208 C11A</p>
+          </div>
+          <input id="oidSearch" type="text" placeholder="OID oder Name filtern..." style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(2,6,23,0.7);color:var(--text);font-size:0.8rem;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Datenpunkt</th><th>OID</th><th>Wert</th></tr>
+            </thead>
+            <tbody id="oidTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Fullscreen Zoom Modal -->
+  <div class="modal-backdrop" id="zoomModal">
+    <div class="modal glass">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title" id="zoomTitle">Vollbildansicht</h3>
+          <p class="card-sub" id="zoomSub">ESC oder Klick außerhalb zum Schließen</p>
+        </div>
+        <button type="button" id="btnCloseZoom">✕ Schließen (ESC)</button>
+      </div>
+      <div id="zoomContent" style="margin-top: 10px;"></div>
+    </div>
+  </div>
+
+  <!-- Edit / Pydroid Import Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal glass">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Werte bearbeiten &amp; Pydroid-Scan übernehmen</h3>
+          <p class="card-sub">Änderungen werden lokal im Browser gespeichert (localStorage)</p>
+        </div>
+        <button type="button" id="btnCloseEdit">✕</button>
+      </div>
+
+      <div class="toolbar" style="margin: 10px 0;">
+        <button type="button" id="btnApplyPydroid" class="primary">Pydroid-Scan übernehmen (2.718 kWh / 9.412 kWh Act)</button>
+      </div>
+
+      <div class="form-grid" id="editFormGrid"></div>
+
+      <div class="toolbar" style="justify-content: flex-end;">
+        <button type="button" id="btnCancelEdit">Abbrechen</button>
+        <button type="button" id="btnSaveEdit" class="primary">Speichern &amp; aktualisieren</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ochsner_air_hawk_state_v2";
+    const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+    const DEFAULT_MONTH_PV = [19, 31, 80, 91, 99, 99, 99, 98, 99, 73, 33.5, 32];
+
+    const SUB_LABELS = {
+      all: "Alle",
+      heating: "Heizen",
+      dhw: "Warmwasser",
+      cooling: "Kühlung",
+      defrost: "Abtauung",
+      zh: "Heizstab (ZH)"
+    };
+
+    const SUBSYSTEM_PV_FACTOR = {
+      cooling: 0.938,
+      dhw: 0.640,
+      heating: 0.392,
+      defrost: 0.392,
+      zh: 0.300
+    };
+
+    const SUBSYSTEM_JAZ_FACTOR = {
+      heating: 1.04,
+      dhw: 0.86,
+      cooling: 1.55,
+      defrost: 0.72,
+      zh: 0.289
+    };
+
+    const PVDROID_SCAN_DEFAULTS = {
+      live: {
+        heatKw: 1.704,
+        compKw: 0.375307,
+        flowM3h: 1.00788,
+        flowActualC: 25.4404,
+        flowTargetC: 25.5051,
+        reqPct: 60.3148,
+        startsToday: 10,
+        startsTotal: 13175,
+        cprHoursAct: 3781,
+        zhHoursAct: 29,
+        timestamp: "06.12.2026 16:16"
+      },
+      years: {
+        "2026": { elec: 2718, therm: 9412, heatingElec: 1052, dhwElec: 1167, coolingElec: 232, defrostElec: 156, zhElec: 111, jaz: 3.46 },
+        "2025": { elec: 2994, therm: 8877, heatingElec: 1145, dhwElec: 1079, coolingElec: 125, defrostElec: 99, zhElec: 546, jaz: 3.65 },
+        "2024": { elec: 2373, therm: 8678, heatingElec: 986, dhwElec: 1171, coolingElec: 131, defrostElec: 84, zhElec: 1, jaz: 3.92 },
+        "2023": { elec: 2204, therm: 7635, heatingElec: 970, dhwElec: 936, coolingElec: 153, defrostElec: 53, zhElec: 64, jaz: 3.74 }
+      }
+    };
+
+    const OID_ITEMS = [
+      ["Heizleistung", "CiO6JyiJAAE=", () => state.live.heatKw + " kW"],
+      ["Elektr. Verdichterleistung", "CiPAhCiJAAE=", () => state.live.compKw.toFixed(3) + " kW"],
+      ["Volumenstrom Wärmenutzung", "AyIZciiJAAE=", () => state.live.flowM3h.toFixed(5) + " m³/h"],
+      ["Vorlauf Istwert Heizen", "BSPc9MdZBgA=", () => state.live.flowActualC.toFixed(2) + " °C"],
+      ["Vorlauf Sollwert Heizkreis", "ACJz7Y58AAE=", () => state.live.flowTargetC.toFixed(2) + " °C"],
+      ["Regler-Anforderung Heizen", "BSPc9MdZCAA=", () => state.live.reqPct.toFixed(1) + " %"],
+      ["Schaltzyklen heute", "AyMePiiJAAE=", () => String(state.live.startsToday)],
+      ["Schaltzyklen gesamt", "AyNkcSiJAAE=", () => String(state.live.startsTotal)],
+      ["Verdichter-Betriebsstunden Act", "AyO+3CiJAAE=", () => state.live.cprHoursAct + " h"],
+      ["ZH-Betriebsstunden Act", "AyM4rCiJAAE=", () => state.live.zhHoursAct + " h"],
+      ["Stromverbrauch 2026 (Act)", "DCP7vSiJAAE=", () => state.years["2026"].elec + " kWh"],
+      ["Thermische Energie 2026 (Act)", "DCPOmiiJAAE=", () => state.years["2026"].therm + " kWh"],
+      ["E-EngyHAct (Heizen Strom)", "AyOFhCiJAAE=", () => state.years["2026"].heatingElec + " kWh"],
+      ["E-EngyDHWAct (WW Strom)", "AyPJHSiJAAE=", () => state.years["2026"].dhwElec + " kWh"],
+      ["E-EngyCAct (Kühlung Strom)", "AyOamiiJAAE=", () => state.years["2026"].coolingElec + " kWh"],
+      ["E-EngyDfrAct (Abtauung Strom)", "AyPeUSiJAAE=", () => state.years["2026"].defrostElec + " kWh"]
+    ];
+
+    function cloneDefaults() {
+      return {
+        tariff: 0.35,
+        netMode: true,
+        selectedYear: "all",
+        selectedSub: "all",
+        dayType: "winter",
+        dayMetric: "elec",
+        monthPv: [...DEFAULT_MONTH_PV],
+        live: { ...PVDROID_SCAN_DEFAULTS.live },
+        years: JSON.parse(JSON.stringify(PVDROID_SCAN_DEFAULTS.years)),
+        logs: [
+          `[OK] ${PVDROID_SCAN_DEFAULTS.live.timestamp} - Pydroid-Scan geladen (2.718 kWh Strom / 9.412 kWh Wärme Act)`
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaults();
+        const parsed = JSON.parse(raw);
+        const base = cloneDefaults();
+        return {
+          ...base,
+          ...parsed,
+          monthPv: Array.isArray(parsed.monthPv) && parsed.monthPv.length === 12 ? parsed.monthPv : base.monthPv,
+          live: { ...base.live, ...(parsed.live || {}) },
+          years: { ...base.years, ...(parsed.years || {}) },
+          logs: Array.isArray(parsed.logs) && parsed.logs.length ? parsed.logs.slice(-12) : base.logs
+        };
+      } catch {
+        return cloneDefaults();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+
+    function pushLog(msg) {
+      const now = new Date().toLocaleTimeString("de-DE");
+      state.logs = [...(state.logs || []), `[${now}] ${msg}`].slice(-12);
+      saveState();
+      renderLogs();
+    }
+
+    function fmtNum(n, dec = 0) {
+      return Number(n || 0).toLocaleString("de-DE", {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function fmtPvPct(v) {
+      const n = Number(v || 0);
+      return Number.isInteger(n) ? `${n} %` : `${n.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
+    }
+
+    function fmtEur(n) {
+      return Number(n || 0).toLocaleString("de-DE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " €";
+    }
+
+    function getActiveYears() {
+      if (state.selectedYear === "all") return ["2026", "2025", "2024", "2023"];
+      return [state.selectedYear];
+    }
+
+    function getSubsystemElecForYear(yObj, sub) {
+      if (sub === "heating") return yObj.heatingElec;
+      if (sub === "dhw") return yObj.dhwElec;
+      if (sub === "cooling") return yObj.coolingElec;
+      if (sub === "defrost") return yObj.defrostElec;
+      if (sub === "zh") return yObj.zhElec;
+      return yObj.elec;
+    }
+
+    function getSubsystemPvFactor(sub) {
+      if (sub === "all") return 0.45;
+      return SUBSYSTEM_PV_FACTOR[sub] ?? 0.45;
+    }
+
+    function computeFilteredSummary() {
+      const years = getActiveYears();
+      const sub = state.selectedSub;
+      let totalElec = 0;
+      let totalTherm = 0;
+      let jazWeightedSum = 0;
+      let jazWeightTotal = 0;
+
+      years.forEach((yr) => {
+        const yObj = state.years[yr];
+        if (!yObj) return;
+        const eVal = getSubsystemElecForYear(yObj, sub);
+        totalElec += eVal;
+
+        if (sub === "all") {
+          totalTherm += yObj.therm;
+          jazWeightedSum += yObj.jaz * (yObj.elec || 1);
+          jazWeightTotal += (yObj.elec || 1);
+        } else {
+          const share = yObj.elec > 0 ? eVal / yObj.elec : 0;
+          totalTherm += yObj.therm * share;
+          const mult = SUBSYSTEM_JAZ_FACTOR[sub] ?? 1.0;
+          const subJaz = sub === "zh" ? 1.0 : yObj.jaz * mult;
+          jazWeightedSum += subJaz * (eVal || 1);
+          jazWeightTotal += (eVal || 1);
+        }
+      });
+
+      const grossCost = totalElec * state.tariff;
+      const pvFactor = sub === "cooling"
+        ? 0.938
+        : (sub === "dhw" ? 0.640 : (sub === "heating" || sub === "defrost" ? 0.392 : getSubsystemPvFactor(sub)));
+      const netCost = grossCost * (1 - pvFactor);
+      const activeCost = state.netMode ? netCost : grossCost;
+      const avgJaz = jazWeightTotal > 0 ? jazWeightedSum / jazWeightTotal : 0;
+
+      return { totalElec, totalTherm, grossCost, netCost, activeCost, avgJaz, pvFactor };
+    }
+
+    function computeMonthlySeries() {
+      const years = getActiveYears();
+      const sub = state.selectedSub;
+      const annualElec = years.reduce((acc, yr) => acc + getSubsystemElecForYear(state.years[yr], sub), 0);
+      const weights = [1.45, 1.30, 1.05, 0.80, 0.65, 0.65, 0.70, 0.72, 0.78, 1.05, 1.32, 1.45];
+      const wSum = weights.reduce((a, b) => a + b, 0);
+
+      return MONTHS.map((m, idx) => {
+        const kwh = (annualElec * weights[idx]) / wSum;
+        const gross = kwh * state.tariff;
+        const basePv = (Number(state.monthPv[idx]) || 0) / 100;
+        const subAdj = sub === "cooling" ? Math.min(0.99, Math.max(basePv, 0.938)) : basePv;
+        const net = gross * (1 - subAdj);
+        const pvDisplay = Number((subAdj * 100).toFixed(1));
+        return { month: m, idx, kwh, gross, net, pvPct: pvDisplay };
+      });
+    }
+
+    function getSeasonalDayPvStats() {
+      const m = state.monthPv.map((v) => Number(v) || 0);
+      const winterAvg = (m[10] + m[11] + m[0] + m[1]) / 4;
+      const midAvg = (m[2] + m[3] + m[9]) / 3;
+      const summerAvg = (m[4] + m[5] + m[6] + m[7] + m[8]) / 5;
+      return {
+        winter: Number(winterAvg.toFixed(1)),
+        mid: Number(midAvg.toFixed(1)),
+        summer: Number(summerAvg.toFixed(1))
+      };
+    }
+
+    function computeDaySeries() {
+      const seasonalPv = getSeasonalDayPvStats();
+      const profiles = {
+        winter: { baseH: 0.52, baseDhw: 0.35, baseC: 0.0, baseDfr: 0.08, pvTarget: seasonalPv.winter / 100, copBase: 3.3 },
+        mid:    { baseH: 0.24, baseDhw: 0.30, baseC: 0.05, baseDfr: 0.02, pvTarget: seasonalPv.mid / 100, copBase: 4.1 },
+        summer: { baseH: 0.0,  baseDhw: 0.25, baseC: 0.42, baseDfr: 0.0,  pvTarget: seasonalPv.summer / 100, copBase: 5.8 }
+      };
+      const p = profiles[state.dayType] || profiles.winter;
+      const hours = [];
+
+      const rawWeights = Array.from({ length: 24 }, (_, h) => {
+        const solarCurve = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI));
+        return Math.pow(solarCurve, 0.45);
+      });
+
+      for (let h = 0; h < 24; h++) {
+        const nightDrop = h < 5 ? 0.55 : 1.0;
+        const dhwWindow = h >= 5 && h <= 23 ? (h >= 11 && h <= 15 ? 1.35 : 0.85) : 0.1;
+        const solarCurve = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI));
+
+        const hElec = p.baseH * nightDrop * (h >= 11 && h <= 16 ? 1.15 : 1.0);
+        const dhwElec = p.baseDhw * dhwWindow * 0.45;
+        const cElec = p.baseC * (h >= 11 && h <= 18 ? 1.35 : 0.55);
+        const dfrElec = p.baseDfr * (h >= 1 && h <= 8 ? 1.3 : 0.6);
+
+        const elec = hElec + dhwElec + cElec + dfrElec;
+        const cop = Number((p.copBase + solarCurve * 0.65 - (h < 6 ? 0.25 : 0)).toFixed(2));
+        const therm = elec * cop;
+        const grossCost = elec * state.tariff;
+
+        hours.push({
+          h, hElec, dhwElec, cElec, dfrElec,
+          elec, therm, cop, grossCost, netCost: grossCost,
+          pvHour: 0, w: rawWeights[h]
+        });
+      }
+
+      const totGross = hours.reduce((acc, u) => acc + u.grossCost, 0);
+      const weightedGross = hours.reduce((acc, u) => acc + u.grossCost * u.w, 0);
+      const scale = weightedGross > 0 ? (p.pvTarget * totGross) / weightedGross : 0;
+
+      hours.forEach((u) => {
+        u.pvHour = Math.min(0.995, Math.max(0, u.w * scale));
+        u.netCost = u.grossCost * (1 - u.pvHour);
+      });
+
+      return hours;
+    }
+
+    function formatFileTimestamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    }
+
+    function csvCell(val) {
+      const str = String(val ?? "");
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function toCsv(rows) {
+      return "\uFEFF" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n");
+    }
+
+    function triggerDownload(filename, content) {
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSettingsAndStatsCsv() {
+      const ts = formatFileTimestamp();
+      const seasonalPv = getSeasonalDayPvStats();
+
+      // 1. Settings CSV
+      const settingsRows = [
+        ["Kategorie", "Parameter", "Wert", "Einheit"],
+        ["Allgemein", "Export-Zeitstempel", new Date().toISOString(), "ISO-8601"],
+        ["Allgemein", "Waermepumpe", "Ochsner Air Hawk 208 C11A", ""],
+        ["Allgemein", "Climatix Host", "192.168.178.85", ""],
+        ["Filter", "Ausgewaehlter Zeitraum", state.selectedYear, ""],
+        ["Filter", "Ausgewaehlter Bereich", SUB_LABELS[state.selectedSub] || state.selectedSub, ""],
+        ["Filter", "Tagesprofil", state.dayType, ""],
+        ["Filter", "Tagesmetrik", state.dayMetric, ""],
+        ["Tarif & PV", "Strompreis", state.tariff, "EUR/kWh"],
+        ["Tarif & PV", "Kostenmodus", state.netMode ? "Netto (PV-gewichtet)" : "Brutto (ohne PV)", ""],
+        ["Tarif & PV", "Saisonaler PV-Schnitt Wintertag (Nov-Feb)", seasonalPv.winter, "%"],
+        ["Tarif & PV", "Saisonaler PV-Schnitt Uebergang (Maer,Apr,Okt)", seasonalPv.mid, "%"],
+        ["Tarif & PV", "Saisonaler PV-Schnitt Sommertag (Mai-Sep)", seasonalPv.summer, "%"],
+        ["Live-Werte", "Zeitstempel", state.live.timestamp, ""],
+        ["Live-Werte", "Heizleistung", state.live.heatKw, "kW"],
+        ["Live-Werte", "Verdichterleistung", state.live.compKw, "kW"],
+        ["Live-Werte", "Volumenstrom", state.live.flowM3h, "m3/h"],
+        ["Live-Werte", "Vorlauf Istwert", state.live.flowActualC, "C"],
+        ["Live-Werte", "Vorlauf Sollwert", state.live.flowTargetC, "C"],
+        ["Live-Werte", "Regler-Anforderung", state.live.reqPct, "%"],
+        ["Live-Werte", "Starts heute", state.live.startsToday, ""],
+        ["Live-Werte", "Starts gesamt", state.live.startsTotal, ""],
+        ["Live-Werte", "Verdichter-Betriebsstunden Act", state.live.cprHoursAct, "h"],
+        ["Live-Werte", "ZH-Betriebsstunden Act", state.live.zhHoursAct, "h"]
+      ];
+
+      MONTHS.forEach((m, idx) => {
+        settingsRows.push(["Monats-PV-Autarkie", m, state.monthPv[idx], "%"]);
+      });
+
+      OID_ITEMS.forEach(([name, oid, getter]) => {
+        settingsRows.push(["OID-Datenpunkt", `${name} (${oid})`, getter(), ""]);
+      });
+
+      // 2. Statistics CSV
+      const statsRows = [
+        ["Abschnitt", "Periode", "Strom_kWh", "Waerme_Kaelte_kWh", "Heizen_kWh", "Warmwasser_kWh", "Kuehlung_kWh", "Abtauung_kWh", "Heizstab_kWh", "JAZ_COP", "Brutto_EUR", "Netto_EUR", "PV_Autarkie_Pct"]
+      ];
+
+      ["2023", "2024", "2025", "2026"].forEach((yr) => {
+        const y = state.years[yr];
+        const gross = y.elec * state.tariff;
+        const avgPv = (state.monthPv.reduce((a, b) => a + Number(b || 0), 0) / 12) / 100;
+        const net = gross * (1 - avgPv);
+        statsRows.push([
+          "Jahresstatistik", yr, y.elec, y.therm, y.heatingElec, y.dhwElec,
+          y.coolingElec, y.defrostElec, y.zhElec, y.jaz,
+          gross.toFixed(2), net.toFixed(2), (avgPv * 100).toFixed(1)
+        ]);
+      });
+
+      computeMonthlySeries().forEach((s) => {
+        statsRows.push([
+          "Monatsstatistik", s.month, s.kwh.toFixed(2), "", "", "", "", "", "", "",
+          s.gross.toFixed(2), s.net.toFixed(2), s.pvPct.toFixed(1)
+        ]);
+      });
+
+      computeDaySeries().forEach((u) => {
+        statsRows.push([
+          `Tagesprofil (${state.dayType})`, `${String(u.h).padStart(2, "0")}:00`,
+          u.elec.toFixed(3), u.therm.toFixed(3), u.hElec.toFixed(3), u.dhwElec.toFixed(3),
+          u.cElec.toFixed(3), u.dfrElec.toFixed(3), "", u.cop.toFixed(2),
+          u.grossCost.toFixed(3), u.netCost.toFixed(3), (u.pvHour * 100).toFixed(1)
+        ]);
+      });
+
+      const settingsFile = `ochsner_waermepumpe_einstellungen_${ts}.csv`;
+      const statsFile = `ochsner_waermepumpe_statistiken_${ts}.csv`;
+
+      triggerDownload(settingsFile, toCsv(settingsRows));
+      setTimeout(() => {
+        triggerDownload(statsFile, toCsv(statsRows));
+      }, 150);
+
+      pushLog(`CSV-Export erstellt: ${settingsFile} & ${statsFile}`);
+    }
+
+    function renderTopKpis() {
+      const copLive = state.live.compKw > 0 ? (state.live.heatKw / state.live.compKw).toFixed(2) : "0.00";
+      document.getElementById("kpiHeatKw").textContent = fmtNum(state.live.heatKw, 2) + " kW";
+      document.getElementById("kpiHeatMeta").textContent =
+        `Verdichter: ${fmtNum(state.live.compKw, 2)} kW · Live-COP: ${copLive}`;
+
+      document.getElementById("kpiFlow").textContent = fmtNum(state.live.flowM3h, 2) + " m³/h";
+      document.getElementById("kpiFlowMeta").textContent =
+        `VL Ist ${fmtNum(state.live.flowActualC, 2)} °C / Soll ${fmtNum(state.live.flowTargetC, 2)} °C · Anf. ${fmtNum(state.live.reqPct, 1)} %`;
+
+      document.getElementById("kpiStartsToday").textContent = `${state.live.startsToday} heute`;
+      document.getElementById("kpiStartsMeta").textContent =
+        `${fmtNum(state.live.startsTotal)} gesamt · ${fmtNum(state.live.cprHoursAct)} Std. (Act)`;
+
+      const sum = computeFilteredSummary();
+      const activeSubLabel = SUB_LABELS[state.selectedSub] || "Alle";
+      document.getElementById("kpiTariffTag").textContent = `${fmtNum(state.tariff, 2)} €/kWh`;
+      document.getElementById("kpiCostVal").textContent = fmtEur(sum.activeCost);
+      document.getElementById("kpiCostMeta").textContent = state.netMode
+        ? `Netto (PV-gewichtet ~${Math.round(sum.pvFactor * 100)} %)`
+        : "Brutto ohne PV-Abzug";
+
+      document.getElementById("sumElecKwh").textContent = fmtNum(sum.totalElec) + " kWh";
+      document.getElementById("sumElecCost").textContent =
+        `Brutto: ${fmtEur(sum.grossCost)} · Netto: ${fmtEur(sum.netCost)}`;
+      document.getElementById("sumThermKwh").textContent = fmtNum(sum.totalTherm) + " kWh";
+      document.getElementById("sumJazMeta").textContent = `JAZ (${activeSubLabel}): ${fmtNum(sum.avgJaz, 2)}`;
+
+      const cool26 = state.years["2026"].coolingElec;
+      const coolGross = cool26 * state.tariff;
+      const coolNet = coolGross * (1 - 0.938);
+      document.getElementById("coolingHighlight").textContent = fmtEur(coolNet) + " Netto";
+      document.getElementById("coolingHighlightMeta").textContent =
+        `${cool26} kWh · ${fmtEur(coolGross)} Brutto bei ${fmtNum(state.tariff, 2)} €/kWh`;
+    }
+
+    function renderYearlyChart() {
+      const svg = document.getElementById("yearlyChart");
+      const years = ["2023", "2024", "2025", "2026"];
+      const maxVal = Math.max(...years.map((y) => Math.max(state.years[y].elec, state.years[y].therm)), 1000);
+      const w = 560, h = 235, padL = 36, padB = 34, padT = 28;
+      const chartH = h - padT - padB;
+      const stepX = (w - padL - 20) / years.length;
+
+      let html = `<line x1="${padL}" y1="${padT + chartH}" x2="${w - 12}" y2="${padT + chartH}" stroke="rgba(255,255,255,0.2)" />`;
+      years.forEach((yr, i) => {
+        const d = state.years[yr];
+        const x0 = padL + i * stepX + 12;
+        const bw = Math.min(36, stepX * 0.36);
+        const hE = (d.elec / maxVal) * chartH;
+        const hT = (d.therm / maxVal) * chartH;
+        const yE = padT + chartH - hE;
+        const yT = padT + chartH - hT;
+
+        html += `<rect x="${x0}" y="${yE}" width="${bw}" height="${hE}" rx="4" fill="#38bdf8" />`;
+        html += `<text x="${x0 + bw / 2}" y="${yE - 5}" fill="#bae6fd" font-size="10" font-weight="600" text-anchor="middle">${fmtNum(d.elec)}</text>`;
+
+        html += `<rect x="${x0 + bw + 6}" y="${yT}" width="${bw}" height="${hT}" rx="4" fill="#34d399" />`;
+        html += `<text x="${x0 + bw + 6 + bw / 2}" y="${yT - 5}" fill="#a7f3d0" font-size="10" font-weight="600" text-anchor="middle">${fmtNum(d.therm)}</text>`;
+
+        html += `<text x="${x0 + bw + 3}" y="${h - 12}" fill="#cbd5e1" font-size="11" text-anchor="middle">${yr}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function renderDonutChart() {
+      const svg = document.getElementById("donutChart");
+      const leg = document.getElementById("donutLegend");
+      const yObj = state.years[state.selectedYear === "all" ? "2026" : state.selectedYear] || state.years["2026"];
+      const parts = [
+        { label: "Heizen", val: yObj.heatingElec, color: "#38bdf8" },
+        { label: "Warmwasser", val: yObj.dhwElec, color: "#f59e0b" },
+        { label: "Kühlung", val: yObj.coolingElec, color: "#34d399" },
+        { label: "Abtauung", val: yObj.defrostElec, color: "#a78bfa" },
+        { label: "Heizstab", val: yObj.zhElec, color: "#fb7185" }
+      ];
+      const total = Math.max(parts.reduce((a, b) => a + b.val, 0), 1);
+      const cx = 150, cy = 118, r = 74, circ = 2 * Math.PI * r;
+      let offset = 0;
+      let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="24" />`;
+      leg.innerHTML = "";
+
+      parts.forEach((p) => {
+        const frac = p.val / total;
+        const dash = frac * circ;
+        html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${p.color}" stroke-width="24"
+          stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" />`;
+        offset += dash;
+        leg.innerHTML += `<span class="legend-item"><span class="swatch" style="background:${p.color}"></span>${p.label}: ${p.val} kWh (${Math.round(frac * 100)} %)</span>`;
+      });
+
+      html += `<text x="${cx}" y="${cy - 3}" fill="#f8fafc" font-size="15" font-weight="700" text-anchor="middle">${total} kWh</text>`;
+      html += `<text x="${cx}" y="${cy + 15}" fill="#94a3b8" font-size="11" text-anchor="middle">${state.selectedYear === "all" ? "2026 Act" : state.selectedYear}</text>`;
+      html += `<text x="275" y="65" fill="#e2e8f0" font-size="12" font-weight="600">Subsystem-Verteilung</text>`;
+      parts.forEach((p, idx) => {
+        html += `<text x="275" y="${90 + idx * 22}" fill="#cbd5e1" font-size="11.5">• ${p.label}: ${p.val} kWh</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function renderMonthlyChart() {
+      const svg = document.getElementById("monthlyChart");
+      const series = computeMonthlySeries();
+      const maxCost = Math.max(...series.map((s) => Math.max(s.gross, s.net)), 20);
+      const w = 1160, h = 265, padL = 36, padB = 36, padT = 32;
+      const chartH = h - padT - padB;
+      const stepX = (w - padL - 20) / 12;
+
+      let html = `<line x1="${padL}" y1="${padT + chartH}" x2="${w - 16}" y2="${padT + chartH}" stroke="rgba(255,255,255,0.2)" />`;
+      series.forEach((s, i) => {
+        const x = padL + i * stepX + 10;
+        const bw = Math.min(28, stepX * 0.36);
+        const hG = (s.gross / maxCost) * chartH;
+        const hN = (s.net / maxCost) * chartH;
+        const yG = padT + chartH - hG;
+        const yN = padT + chartH - hN;
+
+        html += `<rect x="${x}" y="${yG}" width="${bw}" height="${hG}" rx="3" fill="#38bdf8" opacity="0.88" />`;
+        html += `<text x="${x + bw / 2}" y="${yG - 6}" fill="#bae6fd" font-size="10.5" font-weight="600" text-anchor="middle">${fmtNum(s.gross, 1)}€</text>`;
+
+        html += `<rect x="${x + bw + 5}" y="${yN}" width="${bw}" height="${hN}" rx="3" fill="#34d399" />`;
+        html += `<text x="${x + bw + 5 + bw / 2}" y="${yN - 6}" fill="#a7f3d0" font-size="10.5" font-weight="600" text-anchor="middle">${fmtNum(s.net, 1)}€</text>`;
+
+        html += `<text x="${x + bw + 2.5}" y="${h - 15}" fill="#cbd5e1" font-size="11" text-anchor="middle">${s.month}</text>`;
+        html += `<text x="${x + bw + 2.5}" y="${h - 2}" fill="#94a3b8" font-size="9.5" text-anchor="middle">${fmtPvPct(s.pvPct)}</text>`;
+      });
+      svg.innerHTML = html;
+
+      const wrap = document.getElementById("monthlyPvInputs");
+      wrap.innerHTML = "";
+      series.forEach((s, i) => {
+        const cell = document.createElement("div");
+        cell.className = "pv-cell";
+        cell.innerHTML = `<div>${s.month} (${fmtEur(s.net)})</div>
+          <input type="number" min="0" max="100" step="0.5" data-m-idx="${i}" value="${state.monthPv[i]}" />`;
+        wrap.appendChild(cell);
+      });
+      wrap.querySelectorAll("input").forEach((inp) => {
+        inp.addEventListener("change", (e) => {
+          const idx = Number(e.target.getAttribute("data-m-idx"));
+          const rawVal = parseFloat(String(e.target.value).replace(",", "."));
+          state.monthPv[idx] = Number.isNaN(rawVal) ? 0 : Math.max(0, Math.min(100, rawVal));
+          saveState();
+          renderMonthlyChart();
+          renderDayView();
+          renderTopKpis();
+        });
+      });
+    }
+
+    function renderDayView() {
+      const seasonalPv = getSeasonalDayPvStats();
+      const btnWinter = document.querySelector('.day-type-btn[data-day="winter"]');
+      const btnMid = document.querySelector('.day-type-btn[data-day="mid"]');
+      const btnSummer = document.querySelector('.day-type-btn[data-day="summer"]');
+      if (btnWinter) btnWinter.textContent = `Wintertag (${fmtPvPct(seasonalPv.winter)} PV)`;
+      if (btnMid) btnMid.textContent = `Übergang (${fmtPvPct(seasonalPv.mid)} PV)`;
+      if (btnSummer) btnSummer.textContent = `Sommertag Kühlung (${fmtPvPct(seasonalPv.summer)} PV)`;
+
+      const hours = computeDaySeries();
+      const totElec = hours.reduce((a, b) => a + b.elec, 0);
+      const totTherm = hours.reduce((a, b) => a + b.therm, 0);
+      const totGross = hours.reduce((a, b) => a + b.grossCost, 0);
+      const totNet = hours.reduce((a, b) => a + b.netCost, 0);
+      const avgCop = totElec > 0 ? totTherm / totElec : 0;
+      const weightedPvShare = totGross > 0 ? ((totGross - totNet) / totGross) * 100 : 0;
+      const peak = hours.reduce((best, cur) => (cur.elec > best.elec ? cur : best), hours[0]);
+
+      document.getElementById("dayTotalElec").textContent = fmtNum(totElec, 1) + " kWh";
+      document.getElementById("dayPeakHour").textContent = `Spitzenstunde: ${String(peak.h).padStart(2, "0")}:00 Uhr (${fmtNum(peak.elec, 2)} kWh)`;
+      document.getElementById("dayTotalTherm").textContent = fmtNum(totTherm, 1) + " kWh";
+      document.getElementById("dayAvgCop").textContent = `Tages-COP: ${fmtNum(avgCop, 2)}`;
+      document.getElementById("dayNetCost").textContent = fmtEur(totNet);
+      document.getElementById("dayGrossCost").textContent = `Brutto: ${fmtEur(totGross)}`;
+      document.getElementById("dayPvShare").textContent = fmtPvPct(Number(weightedPvShare.toFixed(1)));
+
+      const svg = document.getElementById("dayChart");
+      const w = 1160, h = 265, padL = 36, padB = 30, padT = 30;
+      const chartH = h - padT - padB;
+      const stepX = (w - padL - 20) / 24;
+      const maxMetric = Math.max(
+        ...hours.map((u) => state.dayMetric === "therm" ? u.therm : (state.dayMetric === "cost" ? (state.netMode ? u.netCost : u.grossCost) : u.elec)),
+        0.5
+      );
+
+      let html = `<rect x="${padL + 11 * stepX}" y="${padT}" width="${5 * stepX}" height="${chartH}" fill="rgba(250, 204, 21, 0.08)" />`;
+      html += `<line x1="${padL}" y1="${padT + chartH}" x2="${w - 14}" y2="${padT + chartH}" stroke="rgba(255,255,255,0.2)" />`;
+
+      let copPts = [];
+      hours.forEach((u, i) => {
+        const x = padL + i * stepX + 4;
+        const bw = Math.max(12, stepX - 8);
+        let val = u.elec;
+        if (state.dayMetric === "therm") val = u.therm;
+        if (state.dayMetric === "cost") val = state.netMode ? u.netCost : u.grossCost;
+
+        const barH = (val / maxMetric) * chartH;
+        const yBar = padT + chartH - barH;
+        const label = state.dayMetric === "cost" ? `${fmtNum(val, 2)}€` : fmtNum(val, 2);
+
+        html += `<rect x="${x}" y="${yBar}" width="${bw}" height="${barH}" rx="3" fill="#38bdf8" opacity="0.82" />`;
+        html += `<text x="${x + bw / 2}" y="${yBar - 5}" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">${label}</text>`;
+
+        if (i % 2 === 0) {
+          html += `<text x="${x + bw / 2}" y="${h - 10}" fill="#cbd5e1" font-size="10.5" text-anchor="middle">${String(u.h).padStart(2, "0")}</text>`;
+        }
+        const cy = padT + chartH - Math.min(chartH - 6, ((u.cop - 1.5) / 5.5) * chartH);
+        copPts.push(`${x + bw / 2},${cy}`);
+      });
+
+      html += `<polyline fill="none" stroke="#fb7185" stroke-width="2.2" points="${copPts.join(" ")}" />`;
+      svg.innerHTML = html;
+    }
+
+    function renderAnalyses() {
+      const years = ["2023", "2024", "2025", "2026"];
+
+      // 1. COP/JAZ
+      const s1 = document.getElementById("ana1Chart");
+      const maxJ = Math.max(...years.map((y) => state.years[y].jaz), 4.5);
+      let h1 = `<line x1="40" y1="158" x2="500" y2="158" stroke="rgba(255,255,255,0.2)" />`;
+      years.forEach((y, i) => {
+        const v = state.years[y].jaz;
+        const bh = (v / maxJ) * 118;
+        const x = 65 + i * 105;
+        const yTop = 158 - bh;
+        h1 += `<rect x="${x}" y="${yTop}" width="44" height="${bh}" rx="5" fill="#34d399" />`;
+        h1 += `<text x="${x + 22}" y="${yTop - 6}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${fmtNum(v, 2)}</text>`;
+        h1 += `<text x="${x + 22}" y="176" fill="#cbd5e1" font-size="11" text-anchor="middle">${y}</text>`;
+      });
+      s1.innerHTML = h1;
+
+      // 2. Defrost
+      const s2 = document.getElementById("ana2Chart");
+      const maxD = Math.max(...years.map((y) => state.years[y].defrostElec), 120);
+      let h2 = `<line x1="40" y1="158" x2="500" y2="158" stroke="rgba(255,255,255,0.2)" />`;
+      years.forEach((y, i) => {
+        const v = state.years[y].defrostElec;
+        const bh = (v / maxD) * 118;
+        const x = 65 + i * 105;
+        const yTop = 158 - bh;
+        h2 += `<rect x="${x}" y="${yTop}" width="44" height="${bh}" rx="5" fill="#a78bfa" />`;
+        h2 += `<text x="${x + 22}" y="${yTop - 6}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${v} kWh</text>`;
+        h2 += `<text x="${x + 22}" y="176" fill="#cbd5e1" font-size="11" text-anchor="middle">${y}</text>`;
+      });
+      s2.innerHTML = h2;
+
+      // 3. Starts / Runtime
+      const s3 = document.getElementById("ana3Chart");
+      const avgHrsPerStart = state.live.startsTotal > 0 ? state.live.cprHoursAct / state.live.startsTotal : 0;
+      s3.innerHTML = `
+        <text x="36" y="55" fill="#38bdf8" font-size="22" font-weight="700">${fmtNum(state.live.startsTotal)} Starts gesamt</text>
+        <text x="36" y="88" fill="#cbd5e1" font-size="13">Heute: ${state.live.startsToday} Starts · Verdichterlaufzeit (Act): ${fmtNum(state.live.cprHoursAct)} h</text>
+        <text x="36" y="118" fill="#34d399" font-size="13">Kennzahl: ~${fmtNum(avgHrsPerStart, 2)} Verdichterstunden je Start (Act-Basis)</text>
+      `;
+
+      // 4. ZH
+      const s4 = document.getElementById("ana4Chart");
+      const maxZ = Math.max(...years.map((y) => state.years[y].zhElec), 100);
+      let h4 = `<line x1="40" y1="158" x2="500" y2="158" stroke="rgba(255,255,255,0.2)" />`;
+      years.forEach((y, i) => {
+        const v = state.years[y].zhElec;
+        const bh = (v / maxZ) * 118;
+        const x = 65 + i * 105;
+        const yTop = 158 - bh;
+        h4 += `<rect x="${x}" y="${yTop}" width="44" height="${bh}" rx="5" fill="#fb7185" />`;
+        h4 += `<text x="${x + 22}" y="${yTop - 6}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${v} kWh</text>`;
+        h4 += `<text x="${x + 22}" y="176" fill="#cbd5e1" font-size="11" text-anchor="middle">${y}</text>`;
+      });
+      s4.innerHTML = h4;
+
+      // 5. Cooling
+      const s5 = document.getElementById("ana5Chart");
+      const maxC = Math.max(...years.map((y) => state.years[y].coolingElec), 150);
+      let h5 = `<line x1="40" y1="158" x2="500" y2="158" stroke="rgba(255,255,255,0.2)" />`;
+      years.forEach((y, i) => {
+        const v = state.years[y].coolingElec;
+        const bh = (v / maxC) * 118;
+        const x = 65 + i * 105;
+        const yTop = 158 - bh;
+        h5 += `<rect x="${x}" y="${yTop}" width="44" height="${bh}" rx="5" fill="#34d399" />`;
+        h5 += `<text x="${x + 22}" y="${yTop - 6}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${v} kWh</text>`;
+        h5 += `<text x="${x + 22}" y="176" fill="#cbd5e1" font-size="11" text-anchor="middle">${y}</text>`;
+      });
+      s5.innerHTML = h5;
+
+      // 6. DHW
+      const s6 = document.getElementById("ana6Chart");
+      const maxW = Math.max(...years.map((y) => state.years[y].dhwElec), 500);
+      let h6 = `<line x1="40" y1="158" x2="500" y2="158" stroke="rgba(255,255,255,0.2)" />`;
+      years.forEach((y, i) => {
+        const v = state.years[y].dhwElec;
+        const bh = (v / maxW) * 118;
+        const x = 65 + i * 105;
+        const yTop = 158 - bh;
+        h6 += `<rect x="${x}" y="${yTop}" width="44" height="${bh}" rx="5" fill="#f59e0b" />`;
+        h6 += `<text x="${x + 22}" y="${yTop - 6}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${v} kWh</text>`;
+        h6 += `<text x="${x + 22}" y="176" fill="#cbd5e1" font-size="11" text-anchor="middle">${y}</text>`;
+      });
+      s6.innerHTML = h6;
+
+      // 7. Heatmap 7x24
+      const hm = document.getElementById("heatmapBox");
+      const days = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+      let hmHtml = `<div></div>`;
+      for (let h = 0; h < 24; h++) hmHtml += `<div class="hm-cell" style="color:#94a3b8">${h}</div>`;
+      days.forEach((d, di) => {
+        hmHtml += `<div class="hm-cell" style="justify-content:flex-start;color:#cbd5e1">${d}</div>`;
+        for (let h = 0; h < 24; h++) {
+          const pvBonus = h >= 11 && h <= 16 ? 0.35 : 0;
+          const base = (h >= 5 && h <= 22 ? 0.45 : 0.15) + pvBonus + ((di + h) % 3) * 0.06;
+          const alpha = Math.min(0.92, Math.max(0.12, base));
+          hmHtml += `<div class="hm-cell" style="background:rgba(56, 189, 248, ${alpha.toFixed(2)})" title="${d} ${h}:00"></div>`;
+        }
+      });
+      hm.innerHTML = hmHtml;
+
+      // 8. Gross vs Net
+      const s8 = document.getElementById("ana8Chart");
+      const sum = computeFilteredSummary();
+      const maxB = Math.max(sum.grossCost, 10);
+      const wG = (sum.grossCost / maxB) * 340;
+      const wN = (sum.netCost / maxB) * 340;
+      s8.innerHTML = `
+        <text x="20" y="52" fill="#cbd5e1" font-size="12">Brutto (${fmtEur(sum.grossCost)})</text>
+        <rect x="20" y="60" width="${wG}" height="24" rx="5" fill="#38bdf8" />
+        <text x="20" y="112" fill="#cbd5e1" font-size="12">Netto (${fmtEur(sum.netCost)})</text>
+        <rect x="20" y="120" width="${wN}" height="24" rx="5" fill="#34d399" />
+      `;
+    }
+
+    function renderLogs() {
+      document.getElementById("healthLog").textContent = (state.logs || []).join("\n");
+    }
+
+    function renderOidTable() {
+      const q = (document.getElementById("oidSearch").value || "").toLowerCase().trim();
+      const tbody = document.getElementById("oidTableBody");
+      tbody.innerHTML = "";
+      OID_ITEMS.filter(([name, oid]) => !q || name.toLowerCase().includes(q) || oid.toLowerCase().includes(q))
+        .forEach(([name, oid, getter]) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${name}</td><td><code>${oid}</code></td><td>${getter()}</td>`;
+          tbody.appendChild(tr);
+        });
+    }
+
+    function renderAll() {
+      renderTopKpis();
+      renderYearlyChart();
+      renderDonutChart();
+      renderMonthlyChart();
+      renderDayView();
+      renderAnalyses();
+      renderLogs();
+      renderOidTable();
+    }
+
+    async function pollBridgeLive() {
+      const dot = document.getElementById("bridgeDot");
+      const txt = document.getElementById("bridgeStatusText");
+      if (!window.location.protocol.startsWith("http")) {
+        dot.className = "dot err";
+        txt.textContent = "Bridge: Standalone / Datei";
+        pushLog("Hinweis: Seite nicht über HTTP-Bridge geöffnet – nutze lokale/gespeicherte Werte.");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/live", { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok && data.metrics) {
+          const m = data.metrics;
+          if (typeof m.heat_power_kw === "number") state.live.heatKw = m.heat_power_kw;
+          if (typeof m.comp_power_kw === "number") state.live.compKw = m.comp_power_kw;
+          if (typeof m.flow_rate_m3h === "number") state.live.flowM3h = m.flow_rate_m3h;
+          if (typeof m.flow_actual_c === "number") state.live.flowActualC = m.flow_actual_c;
+          if (typeof m.flow_target_c === "number") state.live.flowTargetC = m.flow_target_c;
+          if (typeof m.heating_req_pct === "number") state.live.reqPct = m.heating_req_pct;
+          if (typeof m.starts_today === "number") state.live.startsToday = m.starts_today;
+          if (typeof m.starts_total === "number") state.live.startsTotal = m.starts_total;
+          if (typeof m.cpr_opr_hrs_act === "number") state.live.cprHoursAct = m.cpr_opr_hrs_act;
+          if (typeof m.zh_opr_hrs_act === "number") state.live.zhHoursAct = m.zh_opr_hrs_act;
+          if (typeof m.tot_elec_2026_kwh === "number") state.years["2026"].elec = m.tot_elec_2026_kwh;
+          if (typeof m.tot_therm_2026_kwh === "number") state.years["2026"].therm = m.tot_therm_2026_kwh;
+          if (typeof m.e_engy_h_act_kwh === "number") state.years["2026"].heatingElec = m.e_engy_h_act_kwh;
+          if (typeof m.e_engy_dhw_act_kwh === "number") state.years["2026"].dhwElec = m.e_engy_dhw_act_kwh;
+          if (typeof m.e_engy_c_act_kwh === "number") state.years["2026"].coolingElec = m.e_engy_c_act_kwh;
+          if (typeof m.e_engy_dfr_act_kwh === "number") state.years["2026"].defrostElec = m.e_engy_dfr_act_kwh;
+          state.live.timestamp = data.timestamp || new Date().toLocaleString("de-DE");
+          saveState();
+          dot.className = "dot ok";
+          txt.textContent = "Bridge: Live verbunden";
+          pushLog(`Live-Abruf OK (${data.datapoints_received || 0} OIDs)`);
+          renderAll();
+        } else {
+          dot.className = "dot err";
+          txt.textContent = "Bridge: Climatix Offline (502)";
+          pushLog((data && data.error) || "Climatix nicht erreichbar – nutze lokalen Stand.");
+        }
+      } catch (err) {
+        dot.className = "dot err";
+        txt.textContent = "Bridge: Offline";
+        pushLog(`Fetch /api/live fehlgeschlagen: ${err && err.message ? err.message : "Netzwerkfehler"}`);
+      }
+    }
+
+    function openZoom(targetId) {
+      const src = document.getElementById(targetId);
+      if (!src) return;
+      const modal = document.getElementById("zoomModal");
+      const content = document.getElementById("zoomContent");
+      const card = src.closest(".card");
+      const titleEl = card ? card.querySelector(".card-title") : null;
+      document.getElementById("zoomTitle").textContent = titleEl ? titleEl.textContent : "Vollbildansicht";
+      content.innerHTML = "";
+      const clone = src.cloneNode(true);
+      clone.style.width = "100%";
+      clone.style.maxHeight = "72vh";
+      content.appendChild(clone);
+      modal.classList.add("open");
+    }
+
+    function buildEditForm() {
+      const grid = document.getElementById("editFormGrid");
+      const fields = [
+        ["live_heatKw", "Heizleistung (kW)", state.live.heatKw],
+        ["live_compKw", "Verdichterleistung (kW)", state.live.compKw],
+        ["live_flowM3h", "Volumenstrom (m³/h)", state.live.flowM3h],
+        ["live_startsToday", "Starts heute", state.live.startsToday],
+        ["live_startsTotal", "Starts gesamt", state.live.startsTotal],
+        ["y2026_elec", "2026 Strom Act (kWh)", state.years["2026"].elec],
+        ["y2026_therm", "2026 Wärme/Kälte Act (kWh)", state.years["2026"].therm],
+        ["y2026_coolingElec", "2026 Kühlung Strom Act (kWh)", state.years["2026"].coolingElec],
+        ["y2026_dhwElec", "2026 WW Strom Act (kWh)", state.years["2026"].dhwElec],
+        ["y2026_heatingElec", "2026 Heizen Strom Act (kWh)", state.years["2026"].heatingElec],
+        ["y2026_defrostElec", "2026 Abtauung Strom Act (kWh)", state.years["2026"].defrostElec],
+        ["y2026_jaz", "2026 JAZ", state.years["2026"].jaz]
+      ];
+      grid.innerHTML = fields.map(([id, label, val]) => `
+        <div class="field">
+          <label for="${id}">${label}</label>
+          <input id="${id}" type="number" step="any" value="${val}" />
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".year-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".year-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.selectedYear = b.getAttribute("data-year");
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll(".sub-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".sub-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.selectedSub = b.getAttribute("data-sub");
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll(".day-type-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".day-type-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.dayType = b.getAttribute("data-day");
+        saveState();
+        renderDayView();
+      });
+    });
+
+    document.querySelectorAll(".day-metric-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".day-metric-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.dayMetric = b.getAttribute("data-dmetric");
+        saveState();
+        renderDayView();
+      });
+    });
+
+    document.getElementById("btnTariffMode").addEventListener("click", (e) => {
+      state.netMode = !state.netMode;
+      e.target.classList.toggle("active", state.netMode);
+      e.target.textContent = state.netMode ? "Netto (PV-gewichtet)" : "Brutto (ohne PV)";
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("tariffInput").addEventListener("change", (e) => {
+      const v = parseFloat(e.target.value);
+      if (!Number.isNaN(v) && v >= 0) {
+        state.tariff = v;
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById("btnPollNow").addEventListener("click", pollBridgeLive);
+    document.getElementById("btnExportCsv").addEventListener("click", exportSettingsAndStatsCsv);
+    document.getElementById("oidSearch").addEventListener("input", renderOidTable);
+
+    document.querySelectorAll(".chart-box[data-zoom]").forEach((box) => {
+      box.addEventListener("click", () => openZoom(box.getAttribute("data-zoom")));
+    });
+    document.getElementById("btnCloseZoom").addEventListener("click", () => document.getElementById("zoomModal").classList.remove("open"));
+    document.getElementById("zoomModal").addEventListener("click", (e) => {
+      if (e.target.id === "zoomModal") e.target.classList.remove("open");
+    });
+
+    document.getElementById("btnOpenEditor").addEventListener("click", () => {
+      buildEditForm();
+      document.getElementById("editModal").classList.add("open");
+    });
+    document.getElementById("btnCloseEdit").addEventListener("click", () => document.getElementById("editModal").classList.remove("open"));
+    document.getElementById("btnCancelEdit").addEventListener("click", () => document.getElementById("editModal").classList.remove("open"));
+
+    document.getElementById("btnApplyPydroid").addEventListener("click", () => {
+      state.live = { ...PVDROID_SCAN_DEFAULTS.live };
+      state.years = JSON.parse(JSON.stringify(PVDROID_SCAN_DEFAULTS.years));
+      buildEditForm();
+      pushLog("Pydroid-Scanwerte in Editor geladen.");
+    });
+
+    document.getElementById("btnSaveEdit").addEventListener("click", () => {
+      const n = (id, fallback) => {
+        const val = parseFloat(document.getElementById(id).value);
+        return Number.isNaN(val) ? fallback : val;
+      };
+      state.live.heatKw = n("live_heatKw", state.live.heatKw);
+      state.live.compKw = n("live_compKw", state.live.compKw);
+      state.live.flowM3h = n("live_flowM3h", state.live.flowM3h);
+      state.live.startsToday = n("live_startsToday", state.live.startsToday);
+      state.live.startsTotal = n("live_startsTotal", state.live.startsTotal);
+
+      state.years["2026"].elec = n("y2026_elec", state.years["2026"].elec);
+      state.years["2026"].therm = n("y2026_therm", state.years["2026"].therm);
+      state.years["2026"].coolingElec = n("y2026_coolingElec", state.years["2026"].coolingElec);
+      state.years["2026"].dhwElec = n("y2026_dhwElec", state.years["2026"].dhwElec);
+      state.years["2026"].heatingElec = n("y2026_heatingElec", state.years["2026"].heatingElec);
+      state.years["2026"].defrostElec = n("y2026_defrostElec", state.years["2026"].defrostElec);
+      state.years["2026"].jaz = n("y2026_jaz", state.years["2026"].jaz);
+
+      saveState();
+      document.getElementById("editModal").classList.remove("open");
+      pushLog("Manuelle Änderungen gespeichert.");
+      renderAll();
+    });
+
+    document.getElementById("btnResetDefaults").addEventListener("click", () => {
+      state = cloneDefaults();
+      saveState();
+      renderAll();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.getElementById("zoomModal").classList.remove("open");
+        document.getElementById("editModal").classList.remove("open");
+      }
+    });
+
+    renderAll();
+    pollBridgeLive();
+  </script>
+</body>
+</html>
